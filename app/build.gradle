@@ -1,0 +1,56 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+apply plugin: 'kotlin-kapt'
+
+android {
+    namespace 'kr.local.vault'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'kr.local.vault'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        javaCompileOptions.annotationProcessorOptions.arguments += ['room.schemaLocation': "$projectDir/schemas".toString()]
+    }
+    buildFeatures { compose true }
+    composeOptions { kotlinCompilerExtensionVersion '1.5.14' }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    signingConfigs {
+        if (System.getenv('VAULT_KEY')) {
+            personal {
+                storeFile file(System.getenv('VAULT_KEY'))
+                storePassword System.getenv('VAULT_PASSWORD')
+                keyAlias 'vault'
+                keyPassword System.getenv('VAULT_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release { if (System.getenv('VAULT_KEY')) signingConfig signingConfigs.personal }
+    }
+    testOptions.unitTests.includeAndroidResources = true
+}
+dependencies {
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    implementation 'androidx.compose.material3:material3:1.2.1'
+    implementation 'androidx.compose.material:material-icons-core:1.6.8'
+    implementation 'androidx.compose.foundation:foundation:1.6.8'
+    implementation 'androidx.room:room-ktx:2.6.1'
+    kapt 'androidx.room:room-compiler:2.6.1'
+    implementation 'androidx.work:work-runtime-ktx:2.9.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4:1.6.8'
+    testImplementation 'androidx.work:work-testing:2.9.1'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.13'
+}
+
+// Isolate Android singletons and WorkManager between Robolectric suites.
+tasks.withType(Test).configureEach {
+    forkEvery = 1
+    maxHeapSize = '1300m'
+}
